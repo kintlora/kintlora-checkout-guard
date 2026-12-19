@@ -114,6 +114,7 @@ class KCG_Guard {
 			return false;
 		}
 		$resp = wp_remote_post(
+			// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Server-side Turnstile siteverify REST API call, not a remote asset.
 			'https://challenges.cloudflare.com/turnstile/v0/siteverify',
 			array(
 				'timeout' => 5,

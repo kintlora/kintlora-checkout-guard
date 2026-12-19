@@ -37,7 +37,6 @@ class KCG_Settings {
 			'trust_cf_ip_header'      => 0,
 			'alert_email'             => (string) get_option( 'admin_email', '' ),
 			'webhook_url'             => '',
-			'turnstile_site_key'      => '',
 			'turnstile_secret_key'    => '',
 			'log_retention_days'      => 30,
 		);
@@ -313,13 +312,12 @@ class KCG_Settings {
 	}
 
 	/**
-	 * Check whether Cloudflare Turnstile keys are configured.
+	 * Check whether Cloudflare Turnstile secret key is configured.
 	 *
 	 * @return bool
 	 */
 	public static function has_turnstile() {
-		return '' !== trim( (string) self::get( 'turnstile_site_key', '' ) )
-			&& '' !== trim( (string) self::get( 'turnstile_secret_key', '' ) );
+		return '' !== trim( (string) self::get( 'turnstile_secret_key', '' ) );
 	}
 
 	/**

@@ -1,8 +1,8 @@
-=== Kintlora Checkout Guard – Stop Card Testing, Store API Bots & Fake Orders for WooCommerce ===
+=== Kintlora Checkout Guard ===
 Contributors: kintlora
 Tags: card testing, checkout, fraud, store api, bot protection
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 8.0
 WC tested up to: 11.3
@@ -31,13 +31,13 @@ Stop WooCommerce card testing, Store API bots, and fake orders without CAPTCHAs.
 2. Activate the plugin (requires WooCommerce 8.0+).
 3. Open **WooCommerce → Checkout Guard** to review the **Checkout Security Readiness Check** and verify whether you want **Active Shield** or **Monitor Only** mode.
 4. Optionally enable **Rate limit Checkout** under **WooCommerce → Settings → Advanced → Features** for an extra native WooCommerce layer.
-5. Optionally enter a Slack/Discord HTTPS webhook URL or Cloudflare Turnstile keys under **Rules & Alerts**.
+5. Optionally enter a Slack/Discord HTTPS webhook URL or a Cloudflare Turnstile Secret Key (if your storefront passes Turnstile tokens) under **Rules & Alerts**.
 
 == Frequently Asked Questions ==
 
 = Does this plugin require a Kintlora account or paid subscription? =
 
-No. Kintlora Checkout Guard runs 100% locally on your WordPress site with zero external API calls unless you optionally configure a webhook URL or Cloudflare Turnstile keys.
+No. Kintlora Checkout Guard runs 100% locally on your WordPress site with zero external API calls unless you optionally configure a webhook URL or a Cloudflare Turnstile Secret Key.
 
 = Will it break Apple Pay, Google Pay, or full-page caching? =
 
@@ -56,7 +56,7 @@ In **Monitor Only** mode, Checkout Guard logs every request that would have been
 All external services are **optional** and **disabled by default**.
 
 1. **Slack / Discord Webhook (Optional)**: Only used when you enter an HTTPS webhook URL under **WooCommerce → Checkout Guard → Rules & Alerts**. When Emergency Shield triggers during a payment-failure spike, WordPress sends a summary JSON payload (site name, failure count, shield duration, and admin log link — no customer PII or card data) to the webhook URL you configured.
-2. **Cloudflare Turnstile (Optional)**: Only used when you enter both a Site Key and Secret Key under **Rules & Alerts** and Emergency Shield is active. WordPress validates challenge tokens via `https://challenges.cloudflare.com/turnstile/v0/siteverify` (sending secret, token, and resolved client IP).
+2. **Cloudflare Turnstile (Optional)**: Only used when you enter a Turnstile Secret Key under **Rules & Alerts** and Emergency Shield is active (your storefront integration must supply the Turnstile response token via header or payload). WordPress validates challenge tokens via `https://challenges.cloudflare.com/turnstile/v0/siteverify` (sending secret, token, and resolved client IP).
    * Service: Cloudflare Turnstile (https://www.cloudflare.com/products/turnstile/)
    * Terms: https://www.cloudflare.com/website-terms/
    * Privacy: https://www.cloudflare.com/privacypolicy/

@@ -51,7 +51,7 @@ class KCG_Admin {
 		};
 		$post_bool = static function ( $key ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified via check_admin_referer() above.
-			return isset( $_POST[ $key ] ) && '' !== (string) wp_unslash( $_POST[ $key ] ) ? 1 : 0;
+			return isset( $_POST[ $key ] ) && '' !== sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) ? 1 : 0;
 		};
 
 		$mode = $post_str( 'mode', 'active' );
@@ -90,7 +90,6 @@ class KCG_Admin {
 			$updated['custom_blocked_domains']  = $post_textarea( 'custom_blocked_domains' );
 			$updated['alert_email']             = sanitize_email( $post_str( 'alert_email', '' ) );
 			$updated['webhook_url']             = esc_url_raw( trim( $post_str( 'webhook_url', '' ) ) );
-			$updated['turnstile_site_key']      = trim( $post_str( 'turnstile_site_key', '' ) );
 			$updated['turnstile_secret_key']    = trim( $post_str( 'turnstile_secret_key', '' ) );
 			$updated['log_retention_days']      = max( 7, min( 365, absint( $post_str( 'log_retention_days', '30' ) ) ) );
 		}
@@ -363,12 +362,10 @@ class KCG_Admin {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Optional Cloudflare Turnstile Keys', 'kintlora-checkout-guard' ); ?></th>
+							<th scope="row"><?php esc_html_e( 'Optional Cloudflare Turnstile Secret Key', 'kintlora-checkout-guard' ); ?></th>
 							<td>
-								<input type="text" name="turnstile_site_key" value="<?php echo esc_attr( (string) $settings['turnstile_site_key'] ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Site Key (optional)', 'kintlora-checkout-guard' ); ?>">
-								<br>
-								<input type="password" name="turnstile_secret_key" value="<?php echo esc_attr( (string) $settings['turnstile_secret_key'] ); ?>" class="regular-text" style="margin-top:6px;" placeholder="<?php esc_attr_e( 'Secret Key (optional)', 'kintlora-checkout-guard' ); ?>" autocomplete="new-password">
-								<p class="description"><?php esc_html_e( 'Only checked during Emergency Shield escalation. Leave blank for zero-CAPTCHA protection.', 'kintlora-checkout-guard' ); ?></p>
+								<input type="password" name="turnstile_secret_key" value="<?php echo esc_attr( (string) $settings['turnstile_secret_key'] ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Secret Key (optional)', 'kintlora-checkout-guard' ); ?>" autocomplete="new-password">
+								<p class="description"><?php esc_html_e( 'Only checked during Emergency Shield escalation if your storefront supplies a Turnstile token (x-cf-turnstile-response header or payload). Leave blank for zero-CAPTCHA protection.', 'kintlora-checkout-guard' ); ?></p>
 							</td>
 						</tr>
 						<tr>

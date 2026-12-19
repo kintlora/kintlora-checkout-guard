@@ -14,4 +14,4 @@ wp_clear_scheduled_hook( 'kcg_daily_log_cleanup' );
 global $wpdb;
 $kcg_table = $wpdb->prefix . 'kcg_events';
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching
-$wpdb->query( "DROP TABLE IF EXISTS {$kcg_table}" );
+$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $kcg_table ) );
