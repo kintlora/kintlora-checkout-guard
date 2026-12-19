@@ -61,6 +61,13 @@ All external services are **optional** and **disabled by default**.
    * Terms: https://www.cloudflare.com/website-terms/
    * Privacy: https://www.cloudflare.com/privacypolicy/
 
+== Screenshots ==
+
+1. WooCommerce -> Checkout Guard overview with 30-day KPI strip (Blocked, Monitored, Failed Payments, Emergency Shield) and Checkout Security Readiness Check.
+2. Shield & Circuit Breaker settings: Active Shield vs Monitor Only (Dry-Run) mode, Store API & Classic Checkout guards, minimum dwell time, per-IP velocity, and global Emergency Circuit Breaker.
+3. Rules & Alerts settings: disposable email blocking, classic checkout honeypot, custom blocked domains, alert email, optional Slack/Discord HTTPS webhook, and optional Turnstile Secret Key.
+4. Local privacy-first Attack Log with hashed IP digests, event reasons, free CSV export, and automatic retention cleanup.
+
 == Changelog ==
 
 = 0.1.0 =
