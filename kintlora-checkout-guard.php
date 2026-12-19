@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Kintlora Checkout Guard
- * Plugin URI:        https://kintlora.com
+ * Plugin URI:        https://github.com/kintlora/kintlora-checkout-guard
  * Description:       Stop WooCommerce card testing, Store API bots, and fake orders without CAPTCHAs. Cache-safe proof tokens, global failure circuit breaker, and attack alerts.
  * Version:           0.1.0
  * Requires at least: 6.4
