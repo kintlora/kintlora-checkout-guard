@@ -1,0 +1,9 @@
+/.git
+/.github
+/.wordpress-org
+/.distignore
+/.gitignore
+/.DS_Store
+/README.md
+/tests
+*.zip
