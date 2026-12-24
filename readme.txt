@@ -1,4 +1,4 @@
-=== Kintlora Checkout Guard ===
+=== Kintlora Card Testing Shield for WooCommerce ===
 Contributors: kintlora
 Tags: card testing, checkout, fraud, store api, bot protection
 Requires at least: 6.4
@@ -14,7 +14,7 @@ Stop WooCommerce card testing, Store API bots, and fake orders without CAPTCHAs.
 
 == Description ==
 
-**Kintlora Checkout Guard** stops automated card testing, WooCommerce Store API bots, and fake orders **before WooCommerce creates an order or calls Stripe, PayPal, or WooPayments** — with zero CAPTCHAs for real shoppers, zero full-page cache conflicts, and zero external SaaS requirements.
+**Kintlora Card Testing Shield for WooCommerce** stops automated card testing, WooCommerce Store API bots, and fake orders **before WooCommerce creates an order or calls Stripe, PayPal, or WooPayments** — with zero CAPTCHAs for real shoppers, zero full-page cache conflicts, and zero external SaaS requirements.
 
 = Built for live WooCommerce stores =
 
@@ -27,9 +27,9 @@ Stop WooCommerce card testing, Store API bots, and fake orders without CAPTCHAs.
 
 == Installation ==
 
-1. Upload the `kintlora-checkout-guard` folder to `/wp-content/plugins/` (or install from **Plugins → Add New**).
+1. Upload the `kintlora-card-testing-shield` folder to `/wp-content/plugins/` (or install from **Plugins → Add New**).
 2. Activate the plugin (requires WooCommerce 8.0+).
-3. Open **WooCommerce → Checkout Guard** to review the **Checkout Security Readiness Check** and verify whether you want **Active Shield** or **Monitor Only** mode.
+3. Open **WooCommerce → Card Testing Shield** to review the **Checkout Security Readiness Check** and verify whether you want **Active Shield** or **Monitor Only** mode.
 4. Optionally enable **Rate limit Checkout** under **WooCommerce → Settings → Advanced → Features** for an extra native WooCommerce layer.
 5. Optionally enter a Slack/Discord HTTPS webhook URL or a Cloudflare Turnstile Secret Key (if your storefront passes Turnstile tokens) under **Rules & Alerts**.
 
@@ -37,7 +37,7 @@ Stop WooCommerce card testing, Store API bots, and fake orders without CAPTCHAs.
 
 = Does this plugin require a Kintlora account or paid subscription? =
 
-No. Kintlora Checkout Guard runs 100% locally on your WordPress site with zero external API calls unless you optionally configure a webhook URL or a Cloudflare Turnstile Secret Key.
+No. Kintlora Card Testing Shield for WooCommerce runs 100% locally on your WordPress site with zero external API calls unless you optionally configure a webhook URL or a Cloudflare Turnstile Secret Key.
 
 = Will it break Apple Pay, Google Pay, or full-page caching? =
 
@@ -49,13 +49,13 @@ Yes. In addition to per-IP velocity limits and proof tokens with a minimum dwell
 
 = How does Monitor Only mode work? =
 
-In **Monitor Only** mode, Checkout Guard logs every request that would have been blocked under `event_type = monitored` in **WooCommerce → Checkout Guard → Attack Log** without rejecting any shopper checkout.
+In **Monitor Only** mode, Card Testing Shield logs every request that would have been blocked under `event_type = monitored` in **WooCommerce → Card Testing Shield → Attack Log** without rejecting any shopper checkout.
 
 == External services ==
 
 All external services are **optional** and **disabled by default**.
 
-1. **Slack / Discord Webhook (Optional)**: Only used when you enter an HTTPS webhook URL under **WooCommerce → Checkout Guard → Rules & Alerts**. When Emergency Shield triggers during a payment-failure spike, WordPress sends a summary JSON payload (site name, failure count, shield duration, and admin log link — no customer PII or card data) to the webhook URL you configured.
+1. **Slack / Discord Webhook (Optional)**: Only used when you enter a public HTTPS webhook URL under **WooCommerce → Card Testing Shield → Rules & Alerts**. When Emergency Shield triggers during a payment-failure spike, WordPress sends a summary JSON payload (site name, failure count, shield duration, and admin log link — no customer PII or card data) to the webhook URL you configured.
 2. **Cloudflare Turnstile (Optional)**: Only used when you enter a Turnstile Secret Key under **Rules & Alerts** and Emergency Shield is active (your storefront integration must supply the Turnstile response token via header or payload). WordPress validates challenge tokens via `https://challenges.cloudflare.com/turnstile/v0/siteverify` (sending secret, token, and resolved client IP).
    * Service: Cloudflare Turnstile (https://www.cloudflare.com/products/turnstile/)
    * Terms: https://www.cloudflare.com/website-terms/
@@ -63,8 +63,8 @@ All external services are **optional** and **disabled by default**.
 
 == Screenshots ==
 
-1. WooCommerce -> Checkout Guard overview with 30-day KPI strip (Blocked, Monitored, Failed Payments, Emergency Shield) and Checkout Security Readiness Check.
-2. Shield & Circuit Breaker settings: Active Shield vs Monitor Only (Dry-Run) mode, Store API & Classic Checkout guards, minimum dwell time, per-IP velocity, and global Emergency Circuit Breaker.
+1. WooCommerce -> Card Testing Shield overview with 30-day KPI strip (Blocked, Monitored, Failed Payments, Emergency Shield) and Checkout Security Readiness Check.
+2. Shield & Circuit Breaker settings: Active Shield vs Monitor Only (Dry-Run) mode, Store API & Classic Checkout protection, minimum dwell time, per-IP velocity, and global Emergency Circuit Breaker.
 3. Rules & Alerts settings: disposable email blocking, classic checkout honeypot, custom blocked domains, alert email, optional Slack/Discord HTTPS webhook, and optional Turnstile Secret Key.
 4. Local privacy-first Attack Log with hashed IP digests, event reasons, free CSV export, and automatic retention cleanup.
 

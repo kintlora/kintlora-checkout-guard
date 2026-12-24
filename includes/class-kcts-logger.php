@@ -6,10 +6,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Append-only local event log table, 7d/30d stats, retention cleanup, CSV export, and privacy hooks.
  */
-class KCG_Logger {
+class KCTS_Logger {
 
 	const DB_VERSION = '1';
-	const CRON_HOOK  = 'kcg_daily_log_cleanup';
+	const CRON_HOOK  = 'kcts_daily_log_cleanup';
 
 	/**
 	 * Full table name with WordPress prefix.
@@ -18,7 +18,7 @@ class KCG_Logger {
 	 */
 	public static function table_name() {
 		global $wpdb;
-		return $wpdb->prefix . 'kcg_events';
+		return $wpdb->prefix . 'kcts_events';
 	}
 
 	/**
@@ -49,14 +49,14 @@ class KCG_Logger {
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
-		update_option( 'kcg_db_version', self::DB_VERSION );
+		update_option( 'kcts_db_version', self::DB_VERSION );
 	}
 
 	/**
 	 * Lazily run DB upgrade if needed.
 	 */
 	public static function maybe_upgrade() {
-		if ( get_option( 'kcg_db_version', '' ) !== self::DB_VERSION ) {
+		if ( get_option( 'kcts_db_version', '' ) !== self::DB_VERSION ) {
 			self::create_table();
 		}
 		self::schedule_cleanup();
@@ -87,8 +87,8 @@ class KCG_Logger {
 	 * @return array<string, mixed>
 	 */
 	public static function register_privacy_exporter( $exporters ) {
-		$exporters['kintlora-checkout-guard'] = array(
-			'exporter_friendly_name' => __( 'Kintlora Checkout Guard', 'kintlora-checkout-guard' ),
+		$exporters['kintlora-card-testing-shield'] = array(
+			'exporter_friendly_name' => __( 'Kintlora Card Testing Shield for WooCommerce', 'kintlora-card-testing-shield' ),
 			'callback'               => static function () {
 				return array(
 					'data' => array(),
@@ -121,7 +121,7 @@ class KCG_Logger {
 				'event_type'   => sanitize_key( (string) ( $entry['event_type'] ?? 'blocked' ) ),
 				'reason_code'  => sanitize_key( (string) ( $entry['reason_code'] ?? 'unknown' ) ),
 				'channel'      => sanitize_key( (string) ( $entry['channel'] ?? 'store_api' ) ),
-				'ip_hash'      => substr( sanitize_text_field( (string) ( $entry['ip_hash'] ?? KCG_Settings::hash_ip() ) ), 0, 32 ),
+				'ip_hash'      => substr( sanitize_text_field( (string) ( $entry['ip_hash'] ?? KCTS_Settings::hash_ip() ) ), 0, 32 ),
 				'email_domain' => substr( strtolower( sanitize_text_field( (string) ( $entry['email_domain'] ?? '' ) ) ), 0, 128 ),
 				'order_id'     => ! empty( $entry['order_id'] ) ? absint( $entry['order_id'] ) : null,
 				'route'        => substr( sanitize_text_field( (string) ( $entry['route'] ?? '' ) ), 0, 191 ),
@@ -203,7 +203,7 @@ class KCG_Logger {
 	public static function cleanup_old_events() {
 		global $wpdb;
 		$table          = self::table_name();
-		$retention_days = max( 7, min( 365, absint( KCG_Settings::get( 'log_retention_days', 30 ) ) ) );
+		$retention_days = max( 7, min( 365, absint( KCTS_Settings::get( 'log_retention_days', 30 ) ) ) );
 		$cutoff         = gmdate( 'Y-m-d H:i:s', time() - ( $retention_days * DAY_IN_SECONDS ) );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

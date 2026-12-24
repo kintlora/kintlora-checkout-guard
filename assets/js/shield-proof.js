@@ -1,5 +1,5 @@
 (function () {
-  if (typeof window.KCGProofConfig === "undefined" || !window.KCGProofConfig.endpoint) {
+  if (typeof window.KCTSProofConfig === "undefined" || !window.KCTSProofConfig.endpoint) {
     return;
   }
 
@@ -11,12 +11,12 @@
     }
     requestedAt = now;
     try {
-      fetch(window.KCGProofConfig.endpoint, {
+      fetch(window.KCTSProofConfig.endpoint, {
         method: "POST",
         credentials: "same-origin",
         cache: "no-store",
         headers: {
-          "X-KCG-Client": "1"
+          "X-KCTS-Client": "1"
         }
       }).catch(function () {
         // Silent graceful fallback; never block storefront browsing.

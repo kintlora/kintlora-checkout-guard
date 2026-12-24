@@ -4,12 +4,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Settings, defaults, client IP resolution, disposable domain list, and readiness checks.
+ * Settings, defaults, client IP resolution, disposable domain list, webhook validation, and readiness checks.
  */
-class KCG_Settings {
+class KCTS_Settings {
 
-	const OPTION_KEY = 'kcg_settings';
-	const SECRET_KEY = 'kcg_hmac_secret';
+	const OPTION_KEY = 'kcts_settings';
+	const SECRET_KEY = 'kcts_hmac_secret';
 
 	/**
 	 * Return default plugin settings.
@@ -84,6 +84,33 @@ class KCG_Settings {
 	}
 
 	/**
+	 * Sanitize and validate an optional webhook URL against SSRF risks.
+	 *
+	 * Allows only public HTTPS URLs without embedded credentials.
+	 *
+	 * @param string $raw_url Raw user-supplied URL.
+	 * @return string Validated HTTPS URL, or empty string if invalid/unsafe.
+	 */
+	public static function sanitize_webhook_url( $raw_url ) {
+		$url = esc_url_raw( trim( (string) $raw_url ), array( 'https' ) );
+		if ( '' === $url || ! preg_match( '#^https://#i', $url ) ) {
+			return '';
+		}
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! empty( $parts['user'] ) || ! empty( $parts['pass'] ) ) {
+			return '';
+		}
+		if ( function_exists( 'wp_http_validate_url' ) ) {
+			$validated = wp_http_validate_url( $url );
+			if ( false === $validated || ! is_string( $validated ) ) {
+				return '';
+			}
+			$url = $validated;
+		}
+		return $url;
+	}
+
+	/**
 	 * Retrieve site-specific HMAC secret (lazily created if missing).
 	 *
 	 * @return string
@@ -94,7 +121,7 @@ class KCG_Settings {
 			$secret = wp_generate_password( 48, true, true );
 			update_option( self::SECRET_KEY, $secret, false );
 		}
-		$salt = function_exists( 'wp_salt' ) ? wp_salt( 'auth' ) : 'kcg-local-salt';
+		$salt = function_exists( 'wp_salt' ) ? wp_salt( 'auth' ) : 'kcts-local-salt';
 		return hash( 'sha256', $secret . '|' . $salt );
 	}
 
@@ -122,7 +149,7 @@ class KCG_Settings {
 		 *
 		 * @param string $ip Resolved IP address.
 		 */
-		$filtered = apply_filters( 'kcg_client_ip', $ip );
+		$filtered = apply_filters( 'kcts_client_ip', $ip );
 		return is_string( $filtered ) && filter_var( $filtered, FILTER_VALIDATE_IP ) ? $filtered : $ip;
 	}
 
@@ -335,41 +362,41 @@ class KCG_Settings {
 		return array(
 			array(
 				'key'    => 'mode',
-				'label'  => __( 'Operating Mode', 'kintlora-checkout-guard' ),
+				'label'  => __( 'Operating Mode', 'kintlora-card-testing-shield' ),
 				'status' => $is_active ? 'ok' : 'warn',
-				'value'  => $is_active ? __( 'Active Shield (blocking bots)', 'kintlora-checkout-guard' ) : __( 'Monitor Only (dry-run logging)', 'kintlora-checkout-guard' ),
+				'value'  => $is_active ? __( 'Active Shield (blocking bots)', 'kintlora-card-testing-shield' ) : __( 'Monitor Only (dry-run logging)', 'kintlora-card-testing-shield' ),
 			),
 			array(
 				'key'    => 'store_api',
-				'label'  => __( 'WooCommerce Store API Guard', 'kintlora-checkout-guard' ),
+				'label'  => __( 'WooCommerce Store API Shield', 'kintlora-card-testing-shield' ),
 				'status' => (int) $settings['enable_store_api_guard'] === 1 ? 'ok' : 'warn',
-				'value'  => (int) $settings['enable_store_api_guard'] === 1 ? __( 'Enabled (checkout & batch routes)', 'kintlora-checkout-guard' ) : __( 'Disabled', 'kintlora-checkout-guard' ),
+				'value'  => (int) $settings['enable_store_api_guard'] === 1 ? __( 'Enabled (checkout & batch routes)', 'kintlora-card-testing-shield' ) : __( 'Disabled', 'kintlora-card-testing-shield' ),
 			),
 			array(
 				'key'    => 'classic',
-				'label'  => __( 'Classic Checkout Guard & Honeypot', 'kintlora-checkout-guard' ),
+				'label'  => __( 'Classic Checkout Shield & Honeypot', 'kintlora-card-testing-shield' ),
 				'status' => (int) $settings['enable_classic_guard'] === 1 ? 'ok' : 'warn',
-				'value'  => (int) $settings['enable_classic_guard'] === 1 ? __( 'Enabled', 'kintlora-checkout-guard' ) : __( 'Disabled', 'kintlora-checkout-guard' ),
+				'value'  => (int) $settings['enable_classic_guard'] === 1 ? __( 'Enabled', 'kintlora-card-testing-shield' ) : __( 'Disabled', 'kintlora-card-testing-shield' ),
 			),
 			array(
 				'key'    => 'wc_rate_limit',
-				'label'  => __( 'WooCommerce Native Rate Limit Checkout', 'kintlora-checkout-guard' ),
+				'label'  => __( 'WooCommerce Native Rate Limit Checkout', 'kintlora-card-testing-shield' ),
 				'status' => 'yes' === $wc_rl ? 'ok' : 'warn',
-				'value'  => 'yes' === $wc_rl ? __( 'Enabled in WooCommerce Features', 'kintlora-checkout-guard' ) : __( 'Off (recommended: enable in WooCommerce → Settings → Advanced → Features)', 'kintlora-checkout-guard' ),
+				'value'  => 'yes' === $wc_rl ? __( 'Enabled in WooCommerce Features', 'kintlora-card-testing-shield' ) : __( 'Off (recommended: enable in WooCommerce → Settings → Advanced → Features)', 'kintlora-card-testing-shield' ),
 			),
 			array(
 				'key'    => 'alerts',
-				'label'  => __( 'Emergency Circuit Breaker Alerts', 'kintlora-checkout-guard' ),
+				'label'  => __( 'Emergency Circuit Breaker Alerts', 'kintlora-card-testing-shield' ),
 				'status' => ( $has_email || $has_webhook ) ? 'ok' : 'warn',
 				'value'  => $has_webhook
-					? __( 'Email + Webhook configured', 'kintlora-checkout-guard' )
-					: ( $has_email ? __( 'Email alert configured', 'kintlora-checkout-guard' ) : __( 'No alert email or webhook set', 'kintlora-checkout-guard' ) ),
+					? __( 'Email + Webhook configured', 'kintlora-card-testing-shield' )
+					: ( $has_email ? __( 'Email alert configured', 'kintlora-card-testing-shield' ) : __( 'No alert email or webhook set', 'kintlora-card-testing-shield' ) ),
 			),
 			array(
 				'key'    => 'turnstile',
-				'label'  => __( 'Cloudflare Turnstile (Optional Escalation)', 'kintlora-checkout-guard' ),
+				'label'  => __( 'Cloudflare Turnstile (Optional Escalation)', 'kintlora-card-testing-shield' ),
 				'status' => self::has_turnstile() ? 'ok' : 'neutral',
-				'value'  => self::has_turnstile() ? __( 'Configured for Emergency Shield escalation', 'kintlora-checkout-guard' ) : __( 'Optional — leave empty for zero-CAPTCHA protection', 'kintlora-checkout-guard' ),
+				'value'  => self::has_turnstile() ? __( 'Configured for Emergency Shield escalation', 'kintlora-card-testing-shield' ) : __( 'Optional — leave empty for zero-CAPTCHA protection', 'kintlora-card-testing-shield' ),
 			),
 		);
 	}

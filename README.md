@@ -1,4 +1,4 @@
-# Kintlora Checkout Guard for WooCommerce
+# Kintlora Card Testing Shield for WooCommerce
 
 Stop WooCommerce card testing, Store API bots, and fake orders **before orders are created or payment gateways are called** — without forcing real shoppers through CAPTCHAs.
 
@@ -10,7 +10,7 @@ Stop WooCommerce card testing, Store API bots, and fake orders **before orders a
 
 1. **Store API & Classic Checkout Proof Layer (Cache & Express-Checkout Safe)**
    - Protects `POST /wp-json/wc/store/v1/checkout`, `/wc/store/checkout`, `/wc/store/v1/batch` (checkout sub-requests only), and classic `?wc-ajax=checkout`.
-   - Zero tokens written into cacheable HTML; deferred JS fetches an uncached `HttpOnly; SameSite=Lax` HMAC-SHA256 cookie (`kcg_proof`), preserving full-page caching and Apple Pay / Google Pay / PayPal Express flows.
+   - Zero tokens written into cacheable HTML; deferred JS fetches an uncached `HttpOnly; SameSite=Lax` HMAC-SHA256 cookie (`kcts_proof`), preserving full-page caching and Apple Pay / Google Pay / PayPal Express flows.
    - Configurable minimum dwell time (default `3s`) catches chained `curl /proof -> curl /checkout` scripts.
 2. **Global Failure Velocity Circuit Breaker**
    - Tracks sliding-window payment failures per IP **and store-wide** (catching rotating residential-IP card-testing swarms).
@@ -25,6 +25,6 @@ Stop WooCommerce card testing, Store API bots, and fake orders **before orders a
 ## Tests
 
 ```bash
-php -l kintlora-checkout-guard.php includes/*.php admin/*.php uninstall.php
-php tests/guard-regression.php
+php -l kintlora-card-testing-shield.php includes/*.php admin/*.php uninstall.php
+php tests/shield-regression.php
 ```

@@ -6,9 +6,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Core request guard for WooCommerce Store API checkout/batch routes and classic checkout.
  */
-class KCG_Guard {
+class KCTS_Guard {
 
-	const HONEYPOT_FIELD = 'kcg_company_website';
+	const HONEYPOT_FIELD = 'kcts_company_website';
 
 	/**
 	 * Wire WooCommerce Store API and classic checkout hooks.
@@ -90,8 +90,8 @@ class KCG_Guard {
 		if ( '' !== $hdr ) {
 			return sanitize_text_field( $hdr );
 		}
-		if ( isset( $body['extensions']['kintlora_checkout_guard']['turnstile_token'] ) ) {
-			return sanitize_text_field( (string) $body['extensions']['kintlora_checkout_guard']['turnstile_token'] );
+		if ( isset( $body['extensions']['kintlora_card_testing_shield']['turnstile_token'] ) ) {
+			return sanitize_text_field( (string) $body['extensions']['kintlora_card_testing_shield']['turnstile_token'] );
 		}
 		if ( isset( $body['cf_turnstile_response'] ) ) {
 			return sanitize_text_field( (string) $body['cf_turnstile_response'] );
@@ -106,22 +106,22 @@ class KCG_Guard {
 	 * @return bool
 	 */
 	public static function verify_turnstile( $token ) {
-		if ( ! KCG_Settings::has_turnstile() ) {
+		if ( ! KCTS_Settings::has_turnstile() ) {
 			return true;
 		}
 		$token = trim( (string) $token );
 		if ( '' === $token ) {
 			return false;
 		}
-		$resp = wp_remote_post(
+		$resp = wp_safe_remote_post(
 			// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Server-side Turnstile siteverify REST API call, not a remote asset.
 			'https://challenges.cloudflare.com/turnstile/v0/siteverify',
 			array(
 				'timeout' => 5,
 				'body'    => array(
-					'secret'   => (string) KCG_Settings::get( 'turnstile_secret_key', '' ),
+					'secret'   => (string) KCTS_Settings::get( 'turnstile_secret_key', '' ),
 					'response' => $token,
-					'remoteip' => KCG_Settings::get_client_ip(),
+					'remoteip' => KCTS_Settings::get_client_ip(),
 				),
 			)
 		);
@@ -145,7 +145,7 @@ class KCG_Guard {
 		if ( null !== $result || ! ( $request instanceof WP_REST_Request ) ) {
 			return $result;
 		}
-		if ( (int) KCG_Settings::get( 'enable_store_api_guard', 1 ) !== 1 ) {
+		if ( (int) KCTS_Settings::get( 'enable_store_api_guard', 1 ) !== 1 ) {
 			return $result;
 		}
 
@@ -169,15 +169,15 @@ class KCG_Guard {
 			return $result;
 		}
 
-		$ip_hash      = KCG_Settings::hash_ip();
+		$ip_hash      = KCTS_Settings::hash_ip();
 		$email        = self::extract_email_from_store_api_body( $body );
-		$email_domain = KCG_Settings::email_domain( $email );
+		$email_domain = KCTS_Settings::email_domain( $email );
 
 		// 1. Velocity block (per IP) — applies even to logged-in users.
-		if ( KCG_Velocity::is_ip_blocked( $ip_hash ) ) {
+		if ( KCTS_Velocity::is_ip_blocked( $ip_hash ) ) {
 			return self::enforce_decision(
 				'ip_velocity',
-				__( 'Too many failed payment attempts from your connection. Please wait a few minutes and try again.', 'kintlora-checkout-guard' ),
+				__( 'Too many failed payment attempts from your connection. Please wait a few minutes and try again.', 'kintlora-card-testing-shield' ),
 				429,
 				'store_api',
 				$route,
@@ -189,26 +189,26 @@ class KCG_Guard {
 		}
 
 		// 2. Global Emergency Shield policy.
-		$emergency = KCG_Velocity::is_emergency_active();
-		if ( $emergency && ! is_user_logged_in() && 'pause_guest_checkout' === KCG_Settings::get( 'emergency_action', 'strict_proof_or_turnstile' ) ) {
+		$emergency = KCTS_Velocity::is_emergency_active();
+		if ( $emergency && ! is_user_logged_in() && 'pause_guest_checkout' === KCTS_Settings::get( 'emergency_action', 'strict_proof_or_turnstile' ) ) {
 			return self::enforce_decision(
 				'emergency_shield',
-				__( 'Guest checkout is temporarily paused due to high automated traffic. Please sign in or try again shortly.', 'kintlora-checkout-guard' ),
+				__( 'Guest checkout is temporarily paused due to high automated traffic. Please sign in or try again shortly.', 'kintlora-card-testing-shield' ),
 				429,
 				'store_api',
 				$route,
 				$ip_hash,
 				$email_domain,
-				array( 'emergency_remaining' => KCG_Velocity::get_emergency_remaining_seconds() ),
+				array( 'emergency_remaining' => KCTS_Velocity::get_emergency_remaining_seconds() ),
 				$result
 			);
 		}
 
 		// 3. Disposable / blocked email domain check.
-		if ( '' !== $email && KCG_Settings::is_blocked_email_domain( $email ) ) {
+		if ( '' !== $email && KCTS_Settings::is_blocked_email_domain( $email ) ) {
 			return self::enforce_decision(
 				'disposable_email',
-				__( 'Please use a permanent email address to complete your order.', 'kintlora-checkout-guard' ),
+				__( 'Please use a permanent email address to complete your order.', 'kintlora-card-testing-shield' ),
 				403,
 				'store_api',
 				$route,
@@ -220,21 +220,21 @@ class KCG_Guard {
 		}
 
 		// Exempt logged-in customers from proof cookie check if merchant opted in (and not under emergency).
-		if ( ! $emergency && is_user_logged_in() && (int) KCG_Settings::get( 'exempt_logged_in', 1 ) === 1 ) {
+		if ( ! $emergency && is_user_logged_in() && (int) KCTS_Settings::get( 'exempt_logged_in', 1 ) === 1 ) {
 			return $result;
 		}
 
 		// 4. Cache-safe & Express-Checkout-safe browser proof check.
-		$min_dwell = max( 0, absint( KCG_Settings::get( 'min_dwell_seconds', 3 ) ) );
+		$min_dwell = max( 0, absint( KCTS_Settings::get( 'min_dwell_seconds', 3 ) ) );
 		if ( $emergency ) {
 			$min_dwell = max( $min_dwell, 5 );
 		}
-		$proof = KCG_Proof::verify_request_cookie( $min_dwell );
+		$proof = KCTS_Proof::verify_request_cookie( $min_dwell );
 		if ( ! $proof['ok'] ) {
 			$reason = 'missing_proof' === $proof['reason'] ? 'store_api_no_proof' : $proof['reason'];
 			return self::enforce_decision(
 				$reason,
-				__( 'Checkout verification failed. Please refresh the checkout page and try again.', 'kintlora-checkout-guard' ),
+				__( 'Checkout verification failed. Please refresh the checkout page and try again.', 'kintlora-card-testing-shield' ),
 				403,
 				'store_api',
 				$route,
@@ -246,12 +246,12 @@ class KCG_Guard {
 		}
 
 		// 5. Optional Cloudflare Turnstile escalation during Emergency Shield.
-		if ( $emergency && KCG_Settings::has_turnstile() && 'strict_proof_or_turnstile' === KCG_Settings::get( 'emergency_action', 'strict_proof_or_turnstile' ) ) {
+		if ( $emergency && KCTS_Settings::has_turnstile() && 'strict_proof_or_turnstile' === KCTS_Settings::get( 'emergency_action', 'strict_proof_or_turnstile' ) ) {
 			$ts_token = self::extract_turnstile_token( $request, $body );
 			if ( ! self::verify_turnstile( $ts_token ) ) {
 				return self::enforce_decision(
 					'turnstile_failed',
-					__( 'Additional security verification is temporarily required. Please refresh and complete the check.', 'kintlora-checkout-guard' ),
+					__( 'Additional security verification is temporarily required. Please refresh and complete the check.', 'kintlora-card-testing-shield' ),
 					403,
 					'store_api',
 					$route,
@@ -270,11 +270,11 @@ class KCG_Guard {
 	 * Render accessible off-screen honeypot input on classic checkout forms.
 	 */
 	public static function render_honeypot_field() {
-		if ( (int) KCG_Settings::get( 'enable_classic_guard', 1 ) !== 1 || (int) KCG_Settings::get( 'enable_honeypot', 1 ) !== 1 ) {
+		if ( (int) KCTS_Settings::get( 'enable_classic_guard', 1 ) !== 1 || (int) KCTS_Settings::get( 'enable_honeypot', 1 ) !== 1 ) {
 			return;
 		}
 		echo '<div style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">';
-		echo '<label for="' . esc_attr( self::HONEYPOT_FIELD ) . '">' . esc_html__( 'Leave this field empty', 'kintlora-checkout-guard' ) . '</label>';
+		echo '<label for="' . esc_attr( self::HONEYPOT_FIELD ) . '">' . esc_html__( 'Leave this field empty', 'kintlora-card-testing-shield' ) . '</label>';
 		echo '<input type="text" name="' . esc_attr( self::HONEYPOT_FIELD ) . '" id="' . esc_attr( self::HONEYPOT_FIELD ) . '" value="" tabindex="-1" autocomplete="off">';
 		echo '</div>';
 	}
@@ -283,60 +283,60 @@ class KCG_Guard {
 	 * Validate classic checkout submission before order creation.
 	 */
 	public static function validate_classic_checkout() {
-		if ( (int) KCG_Settings::get( 'enable_classic_guard', 1 ) !== 1 ) {
+		if ( (int) KCTS_Settings::get( 'enable_classic_guard', 1 ) !== 1 ) {
 			return;
 		}
 		if ( is_user_logged_in() && current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
 
-		$ip_hash = KCG_Settings::hash_ip();
+		$ip_hash = KCTS_Settings::hash_ip();
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies checkout nonce prior to woocommerce_checkout_process.
 		$email        = isset( $_POST['billing_email'] ) ? sanitize_email( wp_unslash( $_POST['billing_email'] ) ) : '';
-		$email_domain = KCG_Settings::email_domain( $email );
-		$mode         = (string) KCG_Settings::get( 'mode', 'active' );
+		$email_domain = KCTS_Settings::email_domain( $email );
+		$mode         = (string) KCTS_Settings::get( 'mode', 'active' );
 		$route        = 'classic_checkout';
 
 		// 1. Honeypot check.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies checkout nonce.
 		$honeypot_val = isset( $_POST[ self::HONEYPOT_FIELD ] ) ? trim( sanitize_text_field( wp_unslash( $_POST[ self::HONEYPOT_FIELD ] ) ) ) : '';
-		if ( (int) KCG_Settings::get( 'enable_honeypot', 1 ) === 1 && '' !== $honeypot_val ) {
-			self::record_classic_event( 'honeypot', __( 'Unable to process checkout request.', 'kintlora-checkout-guard' ), $mode, $route, $ip_hash, $email_domain );
+		if ( (int) KCTS_Settings::get( 'enable_honeypot', 1 ) === 1 && '' !== $honeypot_val ) {
+			self::record_classic_event( 'honeypot', __( 'Unable to process checkout request.', 'kintlora-card-testing-shield' ), $mode, $route, $ip_hash, $email_domain );
 			return;
 		}
 
 		// 2. Per-IP velocity block.
-		if ( KCG_Velocity::is_ip_blocked( $ip_hash ) ) {
-			self::record_classic_event( 'ip_velocity', __( 'Too many failed payment attempts from your connection. Please wait a few minutes and try again.', 'kintlora-checkout-guard' ), $mode, $route, $ip_hash, $email_domain );
+		if ( KCTS_Velocity::is_ip_blocked( $ip_hash ) ) {
+			self::record_classic_event( 'ip_velocity', __( 'Too many failed payment attempts from your connection. Please wait a few minutes and try again.', 'kintlora-card-testing-shield' ), $mode, $route, $ip_hash, $email_domain );
 			return;
 		}
 
 		// 3. Emergency Shield guest pause.
-		$emergency = KCG_Velocity::is_emergency_active();
-		if ( $emergency && ! is_user_logged_in() && 'pause_guest_checkout' === KCG_Settings::get( 'emergency_action', 'strict_proof_or_turnstile' ) ) {
-			self::record_classic_event( 'emergency_shield', __( 'Guest checkout is temporarily paused due to high automated traffic. Please sign in or try again shortly.', 'kintlora-checkout-guard' ), $mode, $route, $ip_hash, $email_domain );
+		$emergency = KCTS_Velocity::is_emergency_active();
+		if ( $emergency && ! is_user_logged_in() && 'pause_guest_checkout' === KCTS_Settings::get( 'emergency_action', 'strict_proof_or_turnstile' ) ) {
+			self::record_classic_event( 'emergency_shield', __( 'Guest checkout is temporarily paused due to high automated traffic. Please sign in or try again shortly.', 'kintlora-card-testing-shield' ), $mode, $route, $ip_hash, $email_domain );
 			return;
 		}
 
 		// 4. Disposable email domain check.
-		if ( '' !== $email && KCG_Settings::is_blocked_email_domain( $email ) ) {
-			self::record_classic_event( 'disposable_email', __( 'Please use a permanent email address to complete your order.', 'kintlora-checkout-guard' ), $mode, $route, $ip_hash, $email_domain );
+		if ( '' !== $email && KCTS_Settings::is_blocked_email_domain( $email ) ) {
+			self::record_classic_event( 'disposable_email', __( 'Please use a permanent email address to complete your order.', 'kintlora-card-testing-shield' ), $mode, $route, $ip_hash, $email_domain );
 			return;
 		}
 
-		if ( ! $emergency && is_user_logged_in() && (int) KCG_Settings::get( 'exempt_logged_in', 1 ) === 1 ) {
+		if ( ! $emergency && is_user_logged_in() && (int) KCTS_Settings::get( 'exempt_logged_in', 1 ) === 1 ) {
 			return;
 		}
 
 		// 5. Cache-safe proof token check.
-		$min_dwell = max( 0, absint( KCG_Settings::get( 'min_dwell_seconds', 3 ) ) );
+		$min_dwell = max( 0, absint( KCTS_Settings::get( 'min_dwell_seconds', 3 ) ) );
 		if ( $emergency ) {
 			$min_dwell = max( $min_dwell, 5 );
 		}
-		$proof = KCG_Proof::verify_request_cookie( $min_dwell );
+		$proof = KCTS_Proof::verify_request_cookie( $min_dwell );
 		if ( ! $proof['ok'] ) {
 			$reason = 'missing_proof' === $proof['reason'] ? 'classic_no_proof' : $proof['reason'];
-			self::record_classic_event( $reason, __( 'Checkout verification failed. Please refresh the checkout page and try again.', 'kintlora-checkout-guard' ), $mode, $route, $ip_hash, $email_domain, array( 'proof_age' => $proof['age'] ) );
+			self::record_classic_event( $reason, __( 'Checkout verification failed. Please refresh the checkout page and try again.', 'kintlora-card-testing-shield' ), $mode, $route, $ip_hash, $email_domain, array( 'proof_age' => $proof['age'] ) );
 		}
 	}
 
@@ -353,7 +353,7 @@ class KCG_Guard {
 	 */
 	private static function record_classic_event( $reason, $message, $mode, $route, $ip_hash, $email_domain, array $details = array() ) {
 		$is_active = 'active' === $mode;
-		KCG_Logger::log(
+		KCTS_Logger::log(
 			array(
 				'event_type'   => $is_active ? 'blocked' : 'monitored',
 				'reason_code'  => $reason,
@@ -384,8 +384,8 @@ class KCG_Guard {
 	 * @return mixed
 	 */
 	private static function enforce_decision( $reason, $message, $status, $channel, $route, $ip_hash, $email_domain, array $details, $passthrough ) {
-		$is_active = 'active' === KCG_Settings::get( 'mode', 'active' );
-		KCG_Logger::log(
+		$is_active = 'active' === KCTS_Settings::get( 'mode', 'active' );
+		KCTS_Logger::log(
 			array(
 				'event_type'   => $is_active ? 'blocked' : 'monitored',
 				'reason_code'  => $reason,
@@ -402,7 +402,7 @@ class KCG_Guard {
 		}
 
 		return new WP_Error(
-			'kcg_checkout_blocked',
+			'kcts_checkout_blocked',
 			$message,
 			array(
 				'status' => (int) $status,

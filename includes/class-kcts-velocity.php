@@ -9,12 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Detects both single-IP bursts and distributed rotating-IP card-testing swarms
  * by tracking rolling failure timestamps across IP, billing email, and global store scope.
  */
-class KCG_Velocity {
+class KCTS_Velocity {
 
-	const GLOBAL_KEY          = 'kcg_global_fails';
-	const EMERGENCY_KEY       = 'kcg_emergency_until';
-	const EMERGENCY_INFO_KEY  = 'kcg_emergency_info';
-	const ALERT_COOLDOWN_KEY  = 'kcg_alert_sent_cooldown';
+	const GLOBAL_KEY         = 'kcts_global_fails';
+	const EMERGENCY_KEY      = 'kcts_emergency_until';
+	const EMERGENCY_INFO_KEY = 'kcts_emergency_info';
+	const ALERT_COOLDOWN_KEY = 'kcts_alert_sent_cooldown';
 
 	/**
 	 * Wire WooCommerce failure hooks.
@@ -56,21 +56,21 @@ class KCG_Velocity {
 	 * @return array{ip_count: int, global_count: int, ip_blocked: bool, emergency_triggered: bool}
 	 */
 	public static function record_failure( array $context = array() ) {
-		$ip_hash      = (string) ( $context['ip_hash'] ?? KCG_Settings::hash_ip() );
+		$ip_hash      = (string) ( $context['ip_hash'] ?? KCTS_Settings::hash_ip() );
 		$email_domain = (string) ( $context['email_domain'] ?? '' );
 		$order_id     = absint( $context['order_id'] ?? 0 );
 		$channel      = (string) ( $context['channel'] ?? 'order_failure' );
 		$reason       = (string) ( $context['reason'] ?? 'payment_failed' );
 
-		$ip_limit     = max( 2, absint( KCG_Settings::get( 'ip_fail_limit', 4 ) ) );
-		$ip_window    = max( 1, absint( KCG_Settings::get( 'ip_fail_window_min', 10 ) ) ) * MINUTE_IN_SECONDS;
-		$ip_block_ttl = max( 1, absint( KCG_Settings::get( 'ip_block_duration_min', 20 ) ) ) * MINUTE_IN_SECONDS;
+		$ip_limit     = max( 2, absint( KCTS_Settings::get( 'ip_fail_limit', 4 ) ) );
+		$ip_window    = max( 1, absint( KCTS_Settings::get( 'ip_fail_window_min', 10 ) ) ) * MINUTE_IN_SECONDS;
+		$ip_block_ttl = max( 1, absint( KCTS_Settings::get( 'ip_block_duration_min', 20 ) ) ) * MINUTE_IN_SECONDS;
 
-		$global_limit  = max( 3, absint( KCG_Settings::get( 'global_fail_limit', 10 ) ) );
-		$global_window = max( 1, absint( KCG_Settings::get( 'global_fail_window_min', 5 ) ) ) * MINUTE_IN_SECONDS;
+		$global_limit  = max( 3, absint( KCTS_Settings::get( 'global_fail_limit', 10 ) ) );
+		$global_window = max( 1, absint( KCTS_Settings::get( 'global_fail_window_min', 5 ) ) ) * MINUTE_IN_SECONDS;
 
 		// 1. Per-IP sliding window.
-		$ip_key   = 'kcg_ip_fails_' . $ip_hash;
+		$ip_key   = 'kcts_ip_fails_' . $ip_hash;
 		$ip_list  = get_transient( $ip_key );
 		$ip_list  = is_array( $ip_list ) ? $ip_list : array();
 		$ip_list  = self::append_sliding_window( $ip_list, $ip_window );
@@ -79,7 +79,7 @@ class KCG_Velocity {
 
 		$ip_blocked = false;
 		if ( $ip_count >= $ip_limit ) {
-			set_transient( 'kcg_ip_block_' . $ip_hash, time() + $ip_block_ttl, $ip_block_ttl );
+			set_transient( 'kcts_ip_block_' . $ip_hash, time() + $ip_block_ttl, $ip_block_ttl );
 			$ip_blocked = true;
 		}
 
@@ -90,7 +90,7 @@ class KCG_Velocity {
 		$global_count = count( $g_list );
 		set_transient( self::GLOBAL_KEY, $g_list, $global_window + 60 );
 
-		KCG_Logger::log(
+		KCTS_Logger::log(
 			array(
 				'event_type'   => 'payment_failed',
 				'reason_code'  => sanitize_key( $reason ),
@@ -131,12 +131,12 @@ class KCG_Velocity {
 			$order = wc_get_order( $order_id );
 		}
 		$email_domain = '';
-		$ip_hash      = KCG_Settings::hash_ip();
+		$ip_hash      = KCTS_Settings::hash_ip();
 		if ( $order instanceof WC_Order ) {
-			$email_domain = KCG_Settings::email_domain( $order->get_billing_email() );
+			$email_domain = KCTS_Settings::email_domain( $order->get_billing_email() );
 			$order_ip     = (string) $order->get_customer_ip_address();
 			if ( '' !== $order_ip && filter_var( $order_ip, FILTER_VALIDATE_IP ) ) {
-				$ip_hash = KCG_Settings::hash_ip( $order_ip );
+				$ip_hash = KCTS_Settings::hash_ip( $order_ip );
 			}
 		}
 
@@ -161,12 +161,12 @@ class KCG_Velocity {
 		$email_domain = '';
 		if ( $order instanceof WC_Order ) {
 			$order_id     = (int) $order->get_id();
-			$email_domain = KCG_Settings::email_domain( $order->get_billing_email() );
+			$email_domain = KCTS_Settings::email_domain( $order->get_billing_email() );
 		}
 
 		self::record_failure(
 			array(
-				'ip_hash'      => KCG_Settings::hash_ip(),
+				'ip_hash'      => KCTS_Settings::hash_ip(),
 				'email_domain' => $email_domain,
 				'order_id'     => $order_id,
 				'channel'      => 'checkout_exception',
@@ -183,9 +183,9 @@ class KCG_Velocity {
 	 */
 	public static function is_ip_blocked( $ip_hash = '' ) {
 		if ( '' === $ip_hash ) {
-			$ip_hash = KCG_Settings::hash_ip();
+			$ip_hash = KCTS_Settings::hash_ip();
 		}
-		$until = (int) get_transient( 'kcg_ip_block_' . $ip_hash );
+		$until = (int) get_transient( 'kcts_ip_block_' . $ip_hash );
 		return $until > time();
 	}
 
@@ -218,7 +218,7 @@ class KCG_Velocity {
 	 */
 	public static function activate_emergency( $reason = 'global_failure_spike', $count = 0 ) {
 		$was_active = self::is_emergency_active();
-		$duration   = max( 5, absint( KCG_Settings::get( 'emergency_duration_min', 30 ) ) ) * MINUTE_IN_SECONDS;
+		$duration   = max( 5, absint( KCTS_Settings::get( 'emergency_duration_min', 30 ) ) ) * MINUTE_IN_SECONDS;
 		$until      = time() + $duration;
 
 		set_transient( self::EMERGENCY_KEY, $until, $duration );
@@ -234,7 +234,7 @@ class KCG_Velocity {
 		);
 
 		if ( ! $was_active ) {
-			KCG_Logger::log(
+			KCTS_Logger::log(
 				array(
 					'event_type'  => 'emergency_triggered',
 					'reason_code' => sanitize_key( $reason ),
@@ -277,15 +277,15 @@ class KCG_Velocity {
 		set_transient( self::ALERT_COOLDOWN_KEY, 1, 15 * MINUTE_IN_SECONDS );
 
 		$site_name = wp_specialchars_decode( (string) get_option( 'blogname', 'WooCommerce Store' ), ENT_QUOTES );
-		$mode      = (string) KCG_Settings::get( 'mode', 'active' );
-		$action    = (string) KCG_Settings::get( 'emergency_action', 'strict_proof_or_turnstile' );
-		$admin_url = admin_url( 'admin.php?page=kintlora-checkout-guard' );
+		$mode      = (string) KCTS_Settings::get( 'mode', 'active' );
+		$action    = (string) KCTS_Settings::get( 'emergency_action', 'strict_proof_or_turnstile' );
+		$admin_url = admin_url( 'admin.php?page=kintlora-card-testing-shield' );
 
-		$subject = sprintf( '[Kintlora Checkout Guard] Emergency Shield triggered on %s', $site_name );
+		$subject = sprintf( '[Kintlora Card Testing Shield] Emergency Shield triggered on %s', $site_name );
 		$body    = implode(
 			"\n",
 			array(
-				sprintf( 'Kintlora Checkout Guard detected a payment failure spike on %s.', $site_name ),
+				sprintf( 'Kintlora Card Testing Shield detected a payment failure spike on %s.', $site_name ),
 				'',
 				sprintf( 'Reason: %s', $reason ),
 				sprintf( 'Failed attempts recorded: %d', (int) $count ),
@@ -298,24 +298,25 @@ class KCG_Velocity {
 			)
 		);
 
-		$alert_email = sanitize_email( (string) KCG_Settings::get( 'alert_email', '' ) );
+		$alert_email = sanitize_email( (string) KCTS_Settings::get( 'alert_email', '' ) );
 		if ( is_email( $alert_email ) ) {
 			wp_mail( $alert_email, $subject, $body );
 		}
 
-		$webhook_url = esc_url_raw( trim( (string) KCG_Settings::get( 'webhook_url', '' ) ) );
-		if ( '' !== $webhook_url && preg_match( '#^https://#i', $webhook_url ) ) {
+		$webhook_url = KCTS_Settings::sanitize_webhook_url( (string) KCTS_Settings::get( 'webhook_url', '' ) );
+		if ( '' !== $webhook_url ) {
 			$payload = array(
 				'text'    => $subject . "\n" . sprintf( '%d failures recorded. Emergency Shield active for %d min (%s).', (int) $count, (int) $duration_min, $admin_url ),
 				'content' => $subject . "\n" . sprintf( '%d failures recorded. Emergency Shield active for %d min (%s).', (int) $count, (int) $duration_min, $admin_url ),
 			);
-			wp_remote_post(
+			wp_safe_remote_post(
 				$webhook_url,
 				array(
-					'timeout'  => 5,
-					'blocking' => false,
-					'headers'  => array( 'Content-Type' => 'application/json' ),
-					'body'     => wp_json_encode( $payload ),
+					'timeout'            => 5,
+					'blocking'           => false,
+					'reject_unsafe_urls' => true,
+					'headers'            => array( 'Content-Type' => 'application/json' ),
+					'body'               => wp_json_encode( $payload ),
 				)
 			);
 		}
